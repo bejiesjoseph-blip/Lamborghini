@@ -1,0 +1,238 @@
+"use client";
+
+import React, { useEffect, useRef, useState, useCallback } from "react";
+import { MotionValue } from "framer-motion";
+
+interface LamborghiniScrollCanvasProps {
+  scrollYProgress: MotionValue<number>;
+  totalFrames: number;
+  imageFolderPath: string;
+}
+
+export const LamborghiniScrollCanvas: React.FC<LamborghiniScrollCanvasProps> = ({
+  scrollYProgress,
+  totalFrames = 240,
+  imageFolderPath = "/images/lamborghini-sequence",
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const imagesRef = useRef<HTMLImageElement[]>([]);
+  const currentRenderedFrameRef = useRef<number>(-1);
+  const animationFrameIdRef = useRef<number | null>(null);
+
+  const [imagesLoaded, setImagesLoaded] = useState<boolean>(false);
+  const [loadProgress, setLoadProgress] = useState<number>(0);
+
+  // Preload all 240 frames
+  useEffect(() => {
+    let isCancelled = false;
+    const loadedImages: HTMLImageElement[] = [];
+    let loadedCount = 0;
+
+    // Normalize folder path ensuring no trailing slash
+    const basePath = imageFolderPath.endsWith("/")
+      ? imageFolderPath.slice(0, -1)
+      : imageFolderPath;
+
+    for (let i = 1; i <= totalFrames; i++) {
+      const img = new Image();
+      img.src = `${basePath}/${i}.jpg`;
+
+      img.onload = () => {
+        if (isCancelled) return;
+        loadedCount++;
+        setLoadProgress(Math.floor((loadedCount / totalFrames) * 100));
+
+        if (loadedCount === totalFrames) {
+          imagesRef.current = loadedImages;
+          setImagesLoaded(true);
+        }
+      };
+
+      img.onerror = () => {
+        if (isCancelled) return;
+        // Even on error, increment count so app doesn't hang
+        loadedCount++;
+        setLoadProgress(Math.floor((loadedCount / totalFrames) * 100));
+        if (loadedCount === totalFrames) {
+          imagesRef.current = loadedImages;
+          setImagesLoaded(true);
+        }
+      };
+
+      loadedImages.push(img);
+    }
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [totalFrames, imageFolderPath]);
+
+  // High-DPI draw frame function with object-fit: contain
+  const drawFrame = useCallback((frameIdx: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const img = imagesRef.current[frameIdx];
+    if (!img || !img.complete || img.naturalWidth === 0) return;
+
+    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    const clientWidth = canvas.clientWidth;
+    const clientHeight = canvas.clientHeight;
+
+    // Ensure canvas internal bitmap matches scaled resolution
+    if (
+      canvas.width !== Math.round(clientWidth * dpr) ||
+      canvas.height !== Math.round(clientHeight * dpr)
+    ) {
+      canvas.width = Math.round(clientWidth * dpr);
+      canvas.height = Math.round(clientHeight * dpr);
+    }
+
+    // Reset transform & scale for devicePixelRatio
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(dpr, dpr);
+
+    // Clear canvas
+    ctx.fillStyle = "#0B0B0B";
+    ctx.fillRect(0, 0, clientWidth, clientHeight);
+
+    // Object-fit: contain calculation
+    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const canvasRatio = clientWidth / clientHeight;
+
+    let drawWidth = clientWidth;
+    let drawHeight = clientHeight;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (canvasRatio > imgRatio) {
+      // Canvas is wider than image: fit height
+      drawHeight = clientHeight;
+      drawWidth = clientHeight * imgRatio;
+      offsetX = (clientWidth - drawWidth) / 2;
+    } else {
+      // Canvas is taller than image: fit width
+      drawWidth = clientWidth;
+      drawHeight = clientWidth / imgRatio;
+      offsetY = (clientHeight - drawHeight) / 2;
+    }
+
+    // Render frame
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+
+    // Cinematic vignette effect on edges
+    const gradient = ctx.createRadialGradient(
+      clientWidth / 2,
+      clientHeight / 2,
+      Math.min(clientWidth, clientHeight) * 0.35,
+      clientWidth / 2,
+      clientHeight / 2,
+      Math.max(clientWidth, clientHeight) * 0.75
+    );
+    gradient.addColorStop(0, "rgba(11, 11, 11, 0)");
+    gradient.addColorStop(1, "rgba(11, 11, 11, 0.7)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, clientWidth, clientHeight);
+
+    currentRenderedFrameRef.current = frameIdx;
+  }, []);
+
+  // Sync with scrollYProgress without causing React re-renders
+  useEffect(() => {
+    if (!imagesLoaded) return;
+
+    const updateFrame = () => {
+      const progress = scrollYProgress.get();
+      // Clamp progress between 0 and 1
+      const clamped = Math.max(0, Math.min(1, progress));
+      // Calculate target frame index (0 to totalFrames - 1)
+      const targetIndex = Math.min(
+        Math.floor(clamped * totalFrames),
+        totalFrames - 1
+      );
+
+      if (targetIndex !== currentRenderedFrameRef.current) {
+        drawFrame(targetIndex);
+      }
+    };
+
+    // Initial render
+    updateFrame();
+
+    // Subscribe to motion value changes
+    const unsubscribe = scrollYProgress.on("change", () => {
+      if (animationFrameIdRef.current) {
+        cancelAnimationFrame(animationFrameIdRef.current);
+      }
+      animationFrameIdRef.current = requestAnimationFrame(updateFrame);
+    });
+
+    // Resize listener for responsive canvas resizing
+    const handleResize = () => {
+      if (animationFrameIdRef.current) {
+        cancelAnimationFrame(animationFrameIdRef.current);
+      }
+      animationFrameIdRef.current = requestAnimationFrame(() => {
+        const currentIdx =
+          currentRenderedFrameRef.current >= 0
+            ? currentRenderedFrameRef.current
+            : 0;
+        drawFrame(currentIdx);
+      });
+    };
+
+    window.addEventListener("resize", handleResize, { passive: true });
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener("resize", handleResize);
+      if (animationFrameIdRef.current) {
+        cancelAnimationFrame(animationFrameIdRef.current);
+      }
+    };
+  }, [imagesLoaded, scrollYProgress, totalFrames, drawFrame]);
+
+  return (
+    <div className="relative w-full h-full bg-lamborghini-black flex items-center justify-center overflow-hidden">
+      {/* HTML5 Canvas */}
+      <canvas
+        ref={canvasRef}
+        className="w-full h-full block object-contain"
+      />
+
+      {/* Cinematic Ambient Glow behind the car */}
+      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(246,201,0,0.06)_0%,transparent_60%)]" />
+
+      {/* Preloading HUD Overlay */}
+      {!imagesLoaded && (
+        <div className="absolute inset-0 z-30 bg-[#0B0B0B] flex flex-col items-center justify-center gap-6 p-6">
+          <div className="flex flex-col items-center gap-2">
+            <span className="font-orbitron text-xs sm:text-sm tracking-[0.35em] text-lamborghini-yellow font-bold uppercase animate-pulse">
+              INITIALIZING TELEMETRY ENGINE
+            </span>
+            <span className="font-rajdhani text-sm tracking-[0.2em] text-neutral-400">
+              SYNCHRONIZING 240 HIGH-DPI ROTATION FRAMES
+            </span>
+          </div>
+
+          {/* Progress bar */}
+          <div className="w-64 sm:w-80 h-1.5 bg-[#202020] relative overflow-hidden border border-[#303030]">
+            <div
+              className="h-full bg-lamborghini-yellow transition-all duration-150 ease-out box-glow-yellow-sm"
+              style={{ width: `${loadProgress}%` }}
+            />
+          </div>
+
+          <div className="font-orbitron text-xs tracking-[0.25em] text-white">
+            {loadProgress}% <span className="text-neutral-500">LOADED</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
