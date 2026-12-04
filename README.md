@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lamborghini Revuelto — Scrollytelling Showcase
 
-## Getting Started
+A cinematic Next.js showcase for the Lamborghini Revuelto: a 240-frame canvas scroll sequence, telemetry HUD, specs, features, and an inquiry section.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router, static export)
+- React 19, framer-motion
+- Tailwind CSS 4
+- Deployed as a static site on Cloudflare Workers Static Assets
+
+## Local development
+
+Requires Node.js 22.12 or newer.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build     # static export to ./out
+npm run preview   # serve ./out locally with Wrangler (http://localhost:8787)
+npm run lint
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploy to Cloudflare
 
-## Learn More
+The site is fully client-side, so it builds to static files in `./out` and deploys as an assets-only Worker. `wrangler.jsonc` points Cloudflare at that directory, and `public/_headers` adds caching and security headers.
 
-To learn more about Next.js, take a look at the following resources:
+1. Install dependencies and log in to Cloudflare:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   npm install
+   npx wrangler login
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+2. Build and deploy:
 
-## Deploy on Vercel
+   ```bash
+   npm run deploy
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   This runs `next build --webpack` and then `wrangler deploy`. The first deploy prints the Worker URL (`https://lamborghini-revuelto.<subdomain>.workers.dev`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+3. Optional: add a custom domain under **Workers & Pages → lamborghini-revuelto → Settings → Domains & Routes**.
+
+### Continuous deployment (Workers Builds)
+
+Connect the repository in the Cloudflare dashboard and use:
+
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
+
+The build image ships Node.js 24 by default, which satisfies the Node.js 22.12+ requirement.
+
+### Notes
+
+- `next.config.ts` uses `output: "export"`. Server-only features (server actions, request-dependent route handlers, ISR, middleware, default image optimization) are not available in this mode. The current app uses none of them.
+- The 240 sequence frames live in `public/images/lamborghini-sequence` (~6 MB total) and are copied as-is into `./out`.
+- Asset requests on Workers Static Assets are free and unlimited; only Worker script invocations are billed, and this project has no Worker script.

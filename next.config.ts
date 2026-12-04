@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Emit a fully static site to ./out for Cloudflare Workers Static Assets.
+  output: "export",
   turbopack: {
     rules: {
       "*.css": {

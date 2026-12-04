@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lamborghini-revuelto",
+  // Assets-only Worker: no `main` entry point and no `assets.binding`.
+  "compatibility_date": "2026-12-04",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  }
+}
