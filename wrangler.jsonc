@@ -6,5 +6,8 @@
   "assets": {
     "directory": "./out",
     "not_found_handling": "404-page"
-  }
+  },
+  // Required by `wrangler preview` for branch/PR preview deployments.
+  // Can be empty because this Worker has no bindings or separate preview settings.
+  "previews": {}
 }

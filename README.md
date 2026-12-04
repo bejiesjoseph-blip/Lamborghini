@@ -53,6 +53,7 @@ Connect the repository in the Cloudflare dashboard and use:
 
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy`
+- Preview command: `npx wrangler preview` (default; runs for non-`main` branches when preview builds are enabled)
 
 The build image ships Node.js 24 by default, which satisfies the Node.js 22.12+ requirement.
 
