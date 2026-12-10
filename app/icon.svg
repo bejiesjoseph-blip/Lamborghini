@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28" fill="none">
+  <polygon
+    points="12,1 23,6 20,24 12,27 4,24 1,6"
+    fill="#141414"
+    stroke="#F6C900"
+    stroke-width="1.8"
+  />
+  <path d="M7 11L12 8L17 11L12 21L7 11Z" fill="#F6C900" />
+</svg>

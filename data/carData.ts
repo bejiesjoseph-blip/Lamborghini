@@ -13,6 +13,8 @@ export interface FeatureBlock {
   title: string;
   subtitle: string;
   description: string;
+  image: string;
+  imageAlt: string;
   stats: { label: string; value: string }[];
 }
 
@@ -26,12 +28,12 @@ export const carData = {
     priceDisclaimer: "Illustrative estimated value, final specification may vary",
     ctaPrimary: "DISCOVER REVUELTO",
     ctaSecondary: "INQUIRE NOW",
-    telemetry: {
-      chassis: "MONOFUSELAGE CFRP",
-      ratio: "1.75 KG/CV",
-      weightDist: "44% FRONT / 56% REAR",
-      topSpeed: "> 350 KM/H",
-    },
+    telemetry: [
+      { label: "CHASSIS", value: "MONOFUSELAGE CFRP" },
+      { label: "POWER-TO-WEIGHT", value: "1.75 KG/CV" },
+      { label: "WEIGHT DIST.", value: "44% FRONT / 56% REAR" },
+      { label: "TOP SPEED", value: "> 350 KM/H" },
+    ],
   },
   aerodynamics: {
     title: "AERODYNAMICS",
@@ -66,7 +68,7 @@ export const carData = {
       label: "INTERNAL COMBUSTION ENGINE",
       value: "6.5L V12",
       unit: "NATURALLY ASPIRATED",
-      description: "Mid-mounted naturally aspirated 60° V12 engine revving up to 9,500 RPM.",
+      description: "Mid-mounted naturally aspirated 65° V12 engine revving up to 9,500 RPM.",
       highlight: true,
     },
     {
@@ -118,6 +120,8 @@ export const carData = {
       subtitle: "NATURALLY ASPIRATED V12 ENGINEERING",
       description:
         "The heartbeat of Sant'Agata Bolognese lives on. Redesigned from the ground up, the 6.5-liter atmospheric V12 is rotated 180 degrees, producing an unmistakable spine-tingling acoustic soundtrack that crests at 9,500 RPM.",
+      image: "/images/lamborghini-sequence/210.jpg",
+      imageAlt: "Lamborghini Revuelto V12 powertrain detail",
       stats: [
         { label: "Displacement", value: "6,498 cm³" },
         { label: "Specific Output", value: "128 CV/L" },
@@ -131,6 +135,8 @@ export const carData = {
       subtitle: "HIGH PERFORMANCE ELECTRIFIED VEHICLE (HPEV)",
       description:
         "Three compact electric motors powered by a high-power lithium-ion pouch cell battery pack located within the central tunnel. Provides immediate throttle response, electric four-wheel drive, and surgical torque vectoring.",
+      image: "/images/lamborghini-sequence/120.jpg",
+      imageAlt: "Lamborghini Revuelto hybrid architecture angle",
       stats: [
         { label: "E-Motors", value: "3 Motors" },
         { label: "Torque Vectoring", value: "Active Dynamic" },
@@ -144,6 +150,8 @@ export const carData = {
       subtitle: "SCULPTED AERODYNAMICS & LIGHTWEIGHT MONOCOQUE",
       description:
         "Every dihedral crease, hexagonal intake, and active wing surface is designed to conquer air resistance while channelling massive cooling flows to the radiators, achieving unprecedented high-speed downforce stability.",
+      image: "/images/lamborghini-sequence/60.jpg",
+      imageAlt: "Lamborghini Revuelto sculpted aerodynamic bodywork",
       stats: [
         { label: "Aero Load Increase", value: "+61%" },
         { label: "Torsional Rigidity", value: "40,000 Nm/°" },
@@ -156,11 +164,12 @@ export const carData = {
     division: "AUTOMOBILI LAMBORGHINI S.P.A.",
     location: "Sant'Agata Bolognese, Bologna, Italy",
     tagline: "Dare to be different. Expect the unexpected.",
+    email: "thekingbejies@gmail.com",
     nav: [
-      { label: "MODELS", href: "#" },
-      { label: "CUSTOMIZATION", href: "#" },
-      { label: "MOTORSPORT", href: "#" },
-      { label: "HERITAGE", href: "#" },
+      { label: "MODELS", href: "#models" },
+      { label: "AERODYNAMICS", href: "#aerodynamics" },
+      { label: "POWERTRAIN", href: "#powertrain" },
+      { label: "SPECIFICATIONS", href: "#specifications" },
     ],
     legal: "© 2026 Automobili Lamborghini S.p.A. A single-member company within the Audi Group. All rights reserved.",
   },

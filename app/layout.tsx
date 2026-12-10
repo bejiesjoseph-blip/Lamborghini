@@ -1,6 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Orbitron, Rajdhani } from "next/font/google";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  themeColor: "#0B0B0B",
+  colorScheme: "dark",
+};
 
 const orbitron = Orbitron({
   variable: "--font-orbitron",
@@ -17,6 +22,7 @@ const rajdhani = Rajdhani({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://lamborghini.bejiesjoseph.workers.dev"),
   title: "Lamborghini Revuelto | Beyond Performance | Official Showcase",
   description:
     "The first V12 HPEV (High Performance Electrified Vehicle) hybrid super sports car. Experience cinematic automotive scrollytelling engineering.",
@@ -32,6 +38,26 @@ export const metadata: Metadata = {
     title: "Lamborghini Revuelto | Beyond Performance",
     description: "The first V12 hybrid super sports car from Lamborghini.",
     type: "website",
+    url: "/",
+    siteName: "Lamborghini Revuelto",
+    locale: "en_US",
+    images: [
+      {
+        url: "/images/lamborghini-sequence/1.jpg",
+        width: 1280,
+        height: 720,
+        alt: "Lamborghini Revuelto V12 Hybrid Showcase",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Lamborghini Revuelto | Beyond Performance",
+    description: "The first V12 hybrid super sports car from Lamborghini.",
+    images: ["/images/lamborghini-sequence/1.jpg"],
+  },
+  alternates: {
+    canonical: "/",
   },
 };
 

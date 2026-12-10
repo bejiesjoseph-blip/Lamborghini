@@ -17,9 +17,12 @@ export const LamborghiniScrollCanvas: React.FC<LamborghiniScrollCanvasProps> = (
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<HTMLImageElement[]>([]);
   const currentRenderedFrameRef = useRef<number>(-1);
+  const targetFrameRef = useRef<number>(0);
+  const redrawRef = useRef<() => void>(() => {});
   const animationFrameIdRef = useRef<number | null>(null);
 
   const [imagesLoaded, setImagesLoaded] = useState<boolean>(false);
+  const [firstFrameReady, setFirstFrameReady] = useState<boolean>(false);
   const [loadProgress, setLoadProgress] = useState<number>(0);
 
   // Preload all 240 frames
@@ -27,6 +30,10 @@ export const LamborghiniScrollCanvas: React.FC<LamborghiniScrollCanvasProps> = (
     let isCancelled = false;
     const loadedImages: HTMLImageElement[] = [];
     let loadedCount = 0;
+
+    // Expose the (partially filled) array immediately so frames can be drawn
+    // as soon as they arrive instead of waiting for the full 6 MB sequence.
+    imagesRef.current = loadedImages;
 
     // Normalize folder path ensuring no trailing slash
     const basePath = imageFolderPath.endsWith("/")
@@ -41,11 +48,13 @@ export const LamborghiniScrollCanvas: React.FC<LamborghiniScrollCanvasProps> = (
         if (isCancelled) return;
         loadedCount++;
         setLoadProgress(Math.floor((loadedCount / totalFrames) * 100));
+        if (loadedCount === 1) setFirstFrameReady(true);
 
         if (loadedCount === totalFrames) {
-          imagesRef.current = loadedImages;
           setImagesLoaded(true);
         }
+
+        requestAnimationFrame(() => redrawRef.current());
       };
 
       img.onerror = () => {
@@ -53,8 +62,8 @@ export const LamborghiniScrollCanvas: React.FC<LamborghiniScrollCanvasProps> = (
         // Even on error, increment count so app doesn't hang
         loadedCount++;
         setLoadProgress(Math.floor((loadedCount / totalFrames) * 100));
+        if (loadedCount === 1) setFirstFrameReady(true);
         if (loadedCount === totalFrames) {
-          imagesRef.current = loadedImages;
           setImagesLoaded(true);
         }
       };
@@ -67,6 +76,23 @@ export const LamborghiniScrollCanvas: React.FC<LamborghiniScrollCanvasProps> = (
     };
   }, [totalFrames, imageFolderPath]);
 
+  // Pick the closest decoded frame so the sequence never flashes blank while
+  // the rest of the sequence is still streaming in.
+  const resolveDrawableFrame = useCallback((frameIdx: number) => {
+    const images = imagesRef.current;
+    const isReadyFrame = (index: number) =>
+      !!images[index] && images[index].complete && images[index].naturalWidth > 0;
+
+    if (isReadyFrame(frameIdx)) return frameIdx;
+
+    for (let distance = 1; distance < images.length; distance++) {
+      if (isReadyFrame(frameIdx - distance)) return frameIdx - distance;
+      if (isReadyFrame(frameIdx + distance)) return frameIdx + distance;
+    }
+
+    return -1;
+  }, []);
+
   // High-DPI draw frame function with object-fit: contain
   const drawFrame = useCallback((frameIdx: number) => {
     const canvas = canvasRef.current;
@@ -75,10 +101,17 @@ export const LamborghiniScrollCanvas: React.FC<LamborghiniScrollCanvasProps> = (
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const img = imagesRef.current[frameIdx];
-    if (!img || !img.complete || img.naturalWidth === 0) return;
+    const drawableFrame = resolveDrawableFrame(frameIdx);
+    if (drawableFrame < 0) return;
+    const img = imagesRef.current[drawableFrame];
+    if (!img) return;
 
-    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    // Cap the backing-store scale so 3x/4x phone screens don't allocate
+    // tens of megapixels per frame.
+    const dpr =
+      typeof window !== "undefined"
+        ? Math.min(window.devicePixelRatio || 1, 2)
+        : 1;
     const clientWidth = canvas.clientWidth;
     const clientHeight = canvas.clientHeight;
 
@@ -139,12 +172,12 @@ export const LamborghiniScrollCanvas: React.FC<LamborghiniScrollCanvasProps> = (
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, clientWidth, clientHeight);
 
-    currentRenderedFrameRef.current = frameIdx;
-  }, []);
+    currentRenderedFrameRef.current = drawableFrame;
+  }, [resolveDrawableFrame]);
 
   // Sync with scrollYProgress without causing React re-renders
   useEffect(() => {
-    if (!imagesLoaded) return;
+    if (!firstFrameReady) return;
 
     const updateFrame = () => {
       const progress = scrollYProgress.get();
@@ -156,10 +189,15 @@ export const LamborghiniScrollCanvas: React.FC<LamborghiniScrollCanvasProps> = (
         totalFrames - 1
       );
 
+      targetFrameRef.current = targetIndex;
+
       if (targetIndex !== currentRenderedFrameRef.current) {
         drawFrame(targetIndex);
       }
     };
+
+    // Let image onload handlers repaint the frame that is currently on screen.
+    redrawRef.current = updateFrame;
 
     // Initial render
     updateFrame();
@@ -178,11 +216,8 @@ export const LamborghiniScrollCanvas: React.FC<LamborghiniScrollCanvasProps> = (
         cancelAnimationFrame(animationFrameIdRef.current);
       }
       animationFrameIdRef.current = requestAnimationFrame(() => {
-        const currentIdx =
-          currentRenderedFrameRef.current >= 0
-            ? currentRenderedFrameRef.current
-            : 0;
-        drawFrame(currentIdx);
+        currentRenderedFrameRef.current = -1;
+        drawFrame(targetFrameRef.current);
       });
     };
 
@@ -191,26 +226,43 @@ export const LamborghiniScrollCanvas: React.FC<LamborghiniScrollCanvasProps> = (
     return () => {
       unsubscribe();
       window.removeEventListener("resize", handleResize);
+      redrawRef.current = () => {};
       if (animationFrameIdRef.current) {
         cancelAnimationFrame(animationFrameIdRef.current);
       }
     };
-  }, [imagesLoaded, scrollYProgress, totalFrames, drawFrame]);
+  }, [firstFrameReady, scrollYProgress, totalFrames, drawFrame]);
 
   return (
     <div className="relative w-full h-full bg-lamborghini-black flex items-center justify-center overflow-hidden">
       {/* HTML5 Canvas */}
       <canvas
         ref={canvasRef}
-        className="w-full h-full block object-contain"
+        role="img"
+        aria-label="Lamborghini Revuelto rotating 360-degree studio view"
+        className="w-full h-full block object-contain z-0"
       />
 
       {/* Cinematic Ambient Glow behind the car */}
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(246,201,0,0.06)_0%,transparent_60%)]" />
+      <div className="absolute inset-0 z-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(246,201,0,0.06)_0%,transparent_60%)]" />
+
+      {/* Slim download indicator while the rest of the frames stream in */}
+      {firstFrameReady && !imagesLoaded && (
+        <div className="absolute top-0 left-0 right-0 h-[2px] z-20 pointer-events-none bg-white/5">
+          <div
+            className="h-full bg-lamborghini-yellow transition-[width] duration-200 ease-out"
+            style={{ width: `${loadProgress}%` }}
+          />
+        </div>
+      )}
 
       {/* Preloading HUD Overlay */}
-      {!imagesLoaded && (
-        <div className="absolute inset-0 z-30 bg-[#0B0B0B] flex flex-col items-center justify-center gap-6 p-6">
+      {!firstFrameReady && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="absolute inset-0 z-30 bg-[#0B0B0B] flex flex-col items-center justify-center gap-6 p-6"
+        >
           <div className="flex flex-col items-center gap-2">
             <span className="font-orbitron text-xs sm:text-sm tracking-[0.35em] text-lamborghini-yellow font-bold uppercase animate-pulse">
               INITIALIZING TELEMETRY ENGINE

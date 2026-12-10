@@ -1,23 +1,38 @@
 "use client";
 
-import React from "react";
-import { MotionValue, motion, useTransform } from "framer-motion";
+import React, { useState } from "react";
+import { MotionValue, motion, useTransform, useReducedMotion, useMotionValueEvent } from "framer-motion";
 import { carData } from "@/data/carData";
 
 interface LamborghiniExperienceProps {
   scrollYProgress: MotionValue<number>;
 }
 
+const HUD_PHASES = [
+  { id: "models", code: "01", label: "HERO" },
+  { id: "aerodynamics", code: "02", label: "AERO" },
+  { id: "powertrain", code: "03", label: "POWER" },
+] as const;
+
 export const LamborghiniExperience: React.FC<LamborghiniExperienceProps> = ({
   scrollYProgress,
 }) => {
+  const shouldReduceMotion = useReducedMotion();
+  const yOffset = shouldReduceMotion ? 0 : 40;
+  const [activePhase, setActivePhase] = useState<number>(0);
+
+  useMotionValueEvent(scrollYProgress, "change", (latest) => {
+    const nextPhase = latest <= 0.32 ? 0 : latest <= 0.66 ? 1 : 2;
+    setActivePhase((prev) => (prev === nextPhase ? prev : nextPhase));
+  });
+
   // Phase 1: HERO (0% to 33%)
   // Visible early, begins fade out as we cross 22% -> 33%
   const heroOpacity = useTransform(scrollYProgress, [0, 0.22, 0.32], [1, 1, 0]);
-  const heroY = useTransform(scrollYProgress, [0, 0.22, 0.32], [0, 0, -40]);
-  const heroPointerEvents = useTransform(scrollYProgress, (v) =>
-    v <= 0.32 ? "auto" : "none"
-  );
+  const heroY = useTransform(scrollYProgress, [0, 0.22, 0.32], [0, 0, -yOffset]);
+
+  // Scroll cue fades out immediately once user starts scrolling
+  const scrollCueOpacity = useTransform(scrollYProgress, [0, 0.08], [1, 0]);
 
   // Phase 2: AERODYNAMICS (33% to 66%)
   // Fades in 30% -> 36%, peaks, then fades out 58% -> 66%
@@ -29,24 +44,19 @@ export const LamborghiniExperience: React.FC<LamborghiniExperienceProps> = ({
   const aeroY = useTransform(
     scrollYProgress,
     [0.3, 0.38, 0.58, 0.66],
-    [40, 0, 0, -40]
-  );
-  const aeroPointerEvents = useTransform(scrollYProgress, (v) =>
-    v > 0.32 && v <= 0.66 ? "auto" : "none"
+    [yOffset, 0, 0, -yOffset]
   );
 
   // Phase 3: POWERTRAIN (66% to 100%)
   // Fades in 63% -> 72%, stays visible until 100%
   const powerOpacity = useTransform(scrollYProgress, [0.63, 0.72, 1], [0, 1, 1]);
-  const powerY = useTransform(scrollYProgress, [0.63, 0.72, 1], [40, 0, 0]);
-  const powerPointerEvents = useTransform(scrollYProgress, (v) =>
-    v > 0.66 ? "auto" : "none"
-  );
+  const powerY = useTransform(scrollYProgress, [0.63, 0.72, 1], [yOffset, 0, 0]);
 
   // Dynamic Scroll Progress Gauge for HUD Telemetry
   const scrollPct = useTransform(scrollYProgress, (v) =>
     Math.round(Math.min(Math.max(v, 0), 1) * 100)
   );
+  const progressScaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
 
   return (
     <div className="absolute inset-0 z-10 pointer-events-none select-none overflow-hidden">
@@ -69,7 +79,7 @@ export const LamborghiniExperience: React.FC<LamborghiniExperienceProps> = ({
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-lamborghini-yellow animate-ping" />
             <span className="text-lamborghini-yellow font-bold">SYSTEM ACTIVE</span>
-            <span className="hidden sm:inline text-neutral-500">// TELEMETRY ONLINE</span>
+            <span className="hidden sm:inline text-neutral-500">{"// TELEMETRY ONLINE"}</span>
           </div>
           <div className="flex items-center gap-4">
             <span className="hidden md:inline text-neutral-400">
@@ -86,10 +96,60 @@ export const LamborghiniExperience: React.FC<LamborghiniExperienceProps> = ({
         </div>
 
         {/* Global HUD Bottom Status Bar */}
-        <div className="absolute bottom-3 left-4 right-4 hidden sm:flex items-center justify-between text-[9px] sm:text-[10px] font-orbitron tracking-[0.3em] text-[#606060]">
+        <div className="absolute bottom-3 left-4 right-4 hidden sm:flex items-center justify-between text-[9px] sm:text-[10px] font-orbitron tracking-[0.3em] text-[#8C8C8C]">
           <div>AERODYNAMICS // HPEV HYBRID PROPULSION</div>
+          <motion.div
+            style={{ opacity: scrollCueOpacity }}
+            className="flex items-center gap-2 text-lamborghini-yellow font-semibold tracking-[0.3em]"
+          >
+            <span>SCROLL TO EXPLORE</span>
+            <span className="inline-block animate-bounce">↓</span>
+          </motion.div>
           <div>REVUELTO // SANT&apos;AGATA BOLOGNESE</div>
         </div>
+
+        {/* Right-edge Interactive Vertical Phase Stepper */}
+        <nav
+          aria-label="Scroll phase navigation"
+          className="hidden md:flex flex-col items-end gap-3 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-auto z-20"
+        >
+          {HUD_PHASES.map((phase, idx) => {
+            const isActive = activePhase === idx;
+            return (
+              <a
+                key={phase.id}
+                href={`#${phase.id}`}
+                aria-label={`Jump to ${phase.label} phase`}
+                aria-current={isActive ? "step" : undefined}
+                className="group flex items-center gap-2 py-0.5 focus:outline-none"
+              >
+                <span
+                  className={`text-[9px] font-orbitron tracking-[0.25em] transition-colors duration-200 ${
+                    isActive
+                      ? "text-lamborghini-yellow font-bold"
+                      : "text-neutral-500 group-hover:text-neutral-200"
+                  }`}
+                >
+                  {phase.code} {phase.label}
+                </span>
+                <span
+                  className={`w-2 h-2 border transition-all duration-200 ${
+                    isActive
+                      ? "bg-lamborghini-yellow border-lamborghini-yellow scale-110 box-glow-yellow-sm"
+                      : "bg-[#141414] border-neutral-600 group-hover:border-lamborghini-yellow"
+                  }`}
+                />
+              </a>
+            );
+          })}
+
+          <div className="w-[2px] h-20 bg-[#202020] relative overflow-hidden mr-[3px] mt-1">
+            <motion.div
+              style={{ scaleY: progressScaleY, transformOrigin: "top" }}
+              className="w-full h-full bg-lamborghini-yellow box-glow-yellow-sm"
+            />
+          </div>
+        </nav>
       </div>
 
       {/* =========================================================================
@@ -99,7 +159,7 @@ export const LamborghiniExperience: React.FC<LamborghiniExperienceProps> = ({
         style={{
           opacity: heroOpacity,
           y: heroY,
-          pointerEvents: heroPointerEvents as unknown as any,
+          pointerEvents: activePhase === 0 ? "auto" : "none",
         }}
         className="absolute inset-0 flex flex-col justify-between p-6 sm:p-12 md:p-16 lg:p-20 z-10"
       >
@@ -169,13 +229,13 @@ export const LamborghiniExperience: React.FC<LamborghiniExperienceProps> = ({
 
         {/* Hero Bottom Telemetry Grid */}
         <div className="hidden lg:grid grid-cols-4 gap-4 bg-[#0B0B0B]/80 border border-[#202020] backdrop-blur-md p-4">
-          {Object.entries(carData.hero.telemetry).map(([key, val]) => (
-            <div key={key} className="border-l border-[#202020] pl-3 first:border-0">
+          {carData.hero.telemetry.map((item) => (
+            <div key={item.label} className="border-l border-[#202020] pl-3 first:border-0">
               <div className="text-[10px] font-orbitron tracking-[0.2em] text-neutral-400 uppercase">
-                {key}
+                {item.label}
               </div>
               <div className="text-xs sm:text-sm font-orbitron font-bold text-white tracking-wider">
-                {val}
+                {item.value}
               </div>
             </div>
           ))}
@@ -189,7 +249,7 @@ export const LamborghiniExperience: React.FC<LamborghiniExperienceProps> = ({
         style={{
           opacity: aeroOpacity,
           y: aeroY,
-          pointerEvents: aeroPointerEvents as unknown as any,
+          pointerEvents: activePhase === 1 ? "auto" : "none",
         }}
         className="absolute inset-0 flex flex-col justify-center items-end p-6 sm:p-12 md:p-16 lg:p-20 z-10"
       >
@@ -211,7 +271,7 @@ export const LamborghiniExperience: React.FC<LamborghiniExperienceProps> = ({
             {carData.aerodynamics.eyebrow}
           </span>
 
-          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-orbitron font-extrabold text-white tracking-tight mt-1 mb-2">
+          <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-orbitron font-extrabold text-white tracking-tight leading-tight mt-1 mb-2">
             {carData.aerodynamics.title}
           </h2>
 
@@ -249,7 +309,7 @@ export const LamborghiniExperience: React.FC<LamborghiniExperienceProps> = ({
         style={{
           opacity: powerOpacity,
           y: powerY,
-          pointerEvents: powerPointerEvents as unknown as any,
+          pointerEvents: activePhase === 2 ? "auto" : "none",
         }}
         className="absolute inset-0 flex flex-col justify-center items-start p-6 sm:p-12 md:p-16 lg:p-20 z-10"
       >

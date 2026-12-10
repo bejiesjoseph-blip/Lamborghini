@@ -2,6 +2,8 @@
 
 A cinematic Next.js showcase for the Lamborghini Revuelto: a 240-frame canvas scroll sequence, telemetry HUD, specs, features, and an inquiry section.
 
+**Live site:** https://lamborghini.bejiesjoseph.workers.dev
+
 ## Stack
 
 - Next.js 16 (App Router, static export)
@@ -43,9 +45,9 @@ The site is fully client-side, so it builds to static files in `./out` and deplo
    npm run deploy
    ```
 
-   This runs `next build --webpack` and then `wrangler deploy`. The first deploy prints the Worker URL (`https://lamborghini-revuelto.<subdomain>.workers.dev`).
+   This runs `next build --webpack` and then `wrangler deploy`. The first deploy prints the Worker URL (`https://lamborghini.<subdomain>.workers.dev`).
 
-3. Optional: add a custom domain under **Workers & Pages → lamborghini-revuelto → Settings → Domains & Routes**.
+3. Optional: add a custom domain under **Workers & Pages → lamborghini → Settings → Domains & Routes**.
 
 ### Continuous deployment (Workers Builds)
 
