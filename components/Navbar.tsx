@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { openInquiryEmail } from "@/lib/contact";
 
 export const Navbar: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -84,15 +85,16 @@ export const Navbar: React.FC = () => {
 
         {/* Right: Inquire Button & Mobile Hamburger */}
         <div className="flex items-center gap-4">
-          <a
-            href="#inquire"
-            className="hidden sm:inline-flex items-center justify-center px-5 py-2 text-xs font-orbitron tracking-[0.2em] font-semibold text-black bg-lamborghini-yellow hover:bg-bright-yellow transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 box-glow-yellow-sm clip-corner"
+          <button
+            type="button"
+            onClick={() => openInquiryEmail()}
+            className="hidden sm:inline-flex items-center justify-center px-5 py-2 text-xs font-orbitron tracking-[0.2em] font-semibold text-black bg-lamborghini-yellow hover:bg-bright-yellow transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 box-glow-yellow-sm clip-corner cursor-pointer"
             style={{
               clipPath: "polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%)",
             }}
           >
             INQUIRE
-          </a>
+          </button>
 
           <button
             type="button"
@@ -149,13 +151,16 @@ export const Navbar: React.FC = () => {
                   {item.label}
                 </a>
               ))}
-              <a
-                href="#inquire"
-                onClick={() => setMobileMenuOpen(false)}
-                className="mt-2 text-center py-2.5 font-orbitron text-xs tracking-[0.2em] font-bold text-black bg-lamborghini-yellow"
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openInquiryEmail();
+                }}
+                className="mt-2 text-center py-2.5 font-orbitron text-xs tracking-[0.2em] font-bold text-black bg-lamborghini-yellow cursor-pointer"
               >
                 INQUIRE NOW
-              </a>
+              </button>
             </div>
           </motion.div>
         )}

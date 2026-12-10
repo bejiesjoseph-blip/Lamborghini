@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { MotionValue, motion, useTransform, useReducedMotion, useMotionValueEvent } from "framer-motion";
 import { carData } from "@/data/carData";
+import { openInquiryEmail } from "@/lib/contact";
 
 interface LamborghiniExperienceProps {
   scrollYProgress: MotionValue<number>;
@@ -214,16 +215,17 @@ export const LamborghiniExperience: React.FC<LamborghiniExperienceProps> = ({
               {carData.hero.ctaPrimary}
             </a>
 
-            <a
-              href="#inquire"
-              className="pointer-events-auto px-6 py-3 font-orbitron text-xs sm:text-sm font-semibold tracking-[0.25em] text-white bg-black/60 hover:bg-[#202020] border border-[#303030] hover:border-lamborghini-yellow transition-all duration-300 backdrop-blur-md"
+            <button
+              type="button"
+              onClick={() => openInquiryEmail()}
+              className="pointer-events-auto px-6 py-3 font-orbitron text-xs sm:text-sm font-semibold tracking-[0.25em] text-white bg-black/60 hover:bg-[#202020] border border-[#303030] hover:border-lamborghini-yellow transition-all duration-300 backdrop-blur-md cursor-pointer"
               style={{
                 clipPath:
                   "polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%)",
               }}
             >
               {carData.hero.ctaSecondary}
-            </a>
+            </button>
           </div>
         </div>
 

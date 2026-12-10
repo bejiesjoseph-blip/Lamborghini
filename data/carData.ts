@@ -164,7 +164,6 @@ export const carData = {
     division: "AUTOMOBILI LAMBORGHINI S.P.A.",
     location: "Sant'Agata Bolognese, Bologna, Italy",
     tagline: "Dare to be different. Expect the unexpected.",
-    email: "thekingbejies@gmail.com",
     nav: [
       { label: "MODELS", href: "#models" },
       { label: "AERODYNAMICS", href: "#aerodynamics" },

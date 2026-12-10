@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import { useScroll, useSpring, motion, useReducedMotion } from "framer-motion";
 import { Navbar } from "@/components/Navbar";
 import { LamborghiniScrollCanvas } from "@/components/LamborghiniScrollCanvas";
 import { LamborghiniExperience } from "@/components/LamborghiniExperience";
 import { carData, SpecItem, FeatureBlock } from "@/data/carData";
+import { openInquiryEmail } from "@/lib/contact";
 
 // --- Section 1: SpecsGrid ---
 const SpecsGridSection: React.FC = () => {
@@ -174,118 +175,7 @@ const FeaturesSection: React.FC = () => {
   );
 };
 
-// --- Section 3: Inquire Call-to-Action ---
-const InquireSection: React.FC = () => {
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
-  const [inquiry, setInquiry] = useState<{ email: string; href: string } | null>(
-    null
-  );
-
-  const buildMailto = (visitorEmail: string, note: string) => {
-    const subject = `Revuelto inquiry from ${visitorEmail}`;
-    const body =
-      `Reply to: ${visitorEmail}\n\n` +
-      (note.trim() || "I would like to be contacted about the Revuelto.");
-    return `mailto:${carData.footer.email}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(body)}`;
-  };
-
-  return (
-    <section id="inquire" className="relative py-20 bg-[#101010] border-t border-[#202020] px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto text-center flex flex-col items-center">
-        <span className="font-orbitron text-xs sm:text-sm tracking-[0.4em] text-lamborghini-yellow font-bold uppercase mb-4">
-          EXCLUSIVE COMMISSIONS
-        </span>
-        <h2 className="text-3xl sm:text-5xl font-orbitron font-extrabold text-white tracking-tight uppercase mb-6">
-          COMMISSION YOUR REVUELTO
-        </h2>
-        <p className="font-rajdhani text-lg sm:text-xl text-neutral-300 max-w-2xl mb-3 leading-relaxed">
-          Connect with an authorized Lamborghini dealer specialist for tailor-made Ad Personam customization, allocation inquiries, and private viewing arrangements.
-        </p>
-        <a
-          href={`mailto:${carData.footer.email}`}
-          className="font-orbitron text-xs sm:text-sm tracking-[0.2em] text-neutral-200 hover:text-lamborghini-yellow transition-colors mb-8 underline underline-offset-4 decoration-lamborghini-yellow/40"
-        >
-          {carData.footer.email}
-        </a>
-
-        {inquiry ? (
-          <div className="w-full max-w-xl bg-[#141414] border border-lamborghini-yellow/60 p-5 text-center box-glow-yellow-sm">
-            <div className="font-orbitron text-xs tracking-[0.3em] text-lamborghini-yellow font-bold uppercase mb-1">
-              EMAIL DRAFTED
-            </div>
-            <p className="font-rajdhani text-base text-neutral-200">
-              Your mail app should open with a message to{" "}
-              <span className="text-white font-semibold">{carData.footer.email}</span>.
-              If it didn&apos;t, use the button below.
-            </p>
-            <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <a
-                href={inquiry.href}
-                className="px-5 py-2.5 font-orbitron text-[11px] tracking-[0.2em] font-bold text-black bg-lamborghini-yellow hover:bg-bright-yellow transition-colors"
-              >
-                OPEN EMAIL APP
-              </a>
-              <button
-                type="button"
-                onClick={() => {
-                  setInquiry(null);
-                  setEmail("");
-                  setMessage("");
-                }}
-                className="text-[11px] font-orbitron tracking-[0.2em] text-neutral-400 hover:text-lamborghini-yellow underline underline-offset-4"
-              >
-                SUBMIT ANOTHER INQUIRY
-              </button>
-            </div>
-          </div>
-        ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const visitorEmail = email.trim();
-              if (!visitorEmail) return;
-              const href = buildMailto(visitorEmail, message);
-              window.location.href = href;
-              setInquiry({ email: visitorEmail, href });
-            }}
-            className="w-full max-w-xl flex flex-col gap-3"
-          >
-            <div className="flex flex-col sm:flex-row gap-3">
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                aria-label="Email address for Lamborghini Revuelto inquiry"
-                placeholder="ENTER YOUR EMAIL ADDRESS"
-                className="flex-1 bg-[#181818] border border-[#303030] focus:border-lamborghini-yellow text-white font-orbitron text-xs tracking-wider px-4 py-3.5 outline-none placeholder:text-neutral-500"
-              />
-              <button
-                type="submit"
-                className="px-8 py-3.5 font-orbitron text-xs tracking-[0.25em] font-bold text-black bg-lamborghini-yellow hover:bg-bright-yellow transition-all duration-300 box-glow-yellow cursor-pointer"
-              >
-                SUBMIT
-              </button>
-            </div>
-            <textarea
-              rows={3}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              aria-label="Optional message about your Revuelto inquiry"
-              placeholder="OPTIONAL MESSAGE — SPECIFICATION, COLOUR, ALLOCATION…"
-              className="w-full bg-[#181818] border border-[#303030] focus:border-lamborghini-yellow text-white font-rajdhani text-sm tracking-wide px-4 py-3 outline-none placeholder:font-orbitron placeholder:text-[10px] placeholder:tracking-[0.18em] placeholder:text-neutral-500 resize-y"
-            />
-          </form>
-        )}
-      </div>
-    </section>
-  );
-};
-
-// --- Section 4: Footer ---
+// --- Section 3: Footer ---
 const FooterSection: React.FC = () => {
   return (
     <footer className="relative bg-[#070707] border-t border-[#1C1C1C] text-neutral-400 py-16 px-4 sm:px-6 lg:px-8">
@@ -300,12 +190,13 @@ const FooterSection: React.FC = () => {
           <p className="text-xs font-rajdhani text-lamborghini-yellow mt-1 tracking-widest">
             {carData.footer.tagline}
           </p>
-          <a
-            href={`mailto:${carData.footer.email}`}
-            className="inline-block text-xs font-orbitron tracking-[0.18em] text-neutral-300 hover:text-lamborghini-yellow transition-colors mt-3"
+          <button
+            type="button"
+            onClick={() => openInquiryEmail()}
+            className="inline-block text-xs font-orbitron tracking-[0.18em] text-lamborghini-yellow hover:text-bright-yellow transition-colors mt-3 cursor-pointer"
           >
-            {carData.footer.email}
-          </a>
+            INQUIRE
+          </button>
         </div>
 
         <div className="flex flex-wrap gap-8">
@@ -382,7 +273,6 @@ export default function Home() {
       <div className="relative z-20 bg-lamborghini-black">
         <SpecsGridSection />
         <FeaturesSection />
-        <InquireSection />
         <FooterSection />
       </div>
     </main>
